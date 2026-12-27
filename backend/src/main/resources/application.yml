@@ -1,0 +1,44 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+  max-http-request-header-size: 16KB
+
+spring:
+  application:
+    name: stockpulse-backend
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  datasource:
+    url: ${SUPABASE_DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SUPABASE_DB_USERNAME:postgres}
+    password: ${SUPABASE_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 20000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+
+app:
+  jwt:
+    # MUST be provided via environment variable (minimum 256-bit random secret)
+    secret: ${JWT_SECRET}
+    # Short-lived access token default: 15 minutes
+    expiration-ms: ${JWT_EXPIRATION_MS:900000}
+  payment:
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
+  cors:
+    allowed-origins: ${FRONTEND_ORIGIN:http://localhost:3000}
