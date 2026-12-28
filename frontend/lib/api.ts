@@ -604,11 +604,21 @@ export async function apiRequest<T>(
   // Use live external backend only if explicitly configured
   if (CONFIGURED_API) {
     const token = getStoredToken();
+    const method = (options.method || "GET").toUpperCase();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
+      "X-Request-Id": typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       ...(options.headers as Record<string, string>),
     };
     if (token) headers["Authorization"] = `Bearer ${token}`;
+    // Prevent duplicate invoice creation / double stock deduction on retries
+    if (method === "POST" && endpoint.startsWith("/sales") && !headers["Idempotency-Key"]) {
+      headers["Idempotency-Key"] = typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
     const res = await fetch(`${CONFIGURED_API}${endpoint}`, { ...options, headers });
     if (res.status === 401 && typeof window !== "undefined" && !endpoint.startsWith("/auth/")) {
       clearAuthSession();

@@ -52,9 +52,12 @@ public class SaleController {
     }
 
     @PostMapping
-    public ApiResponse<Sale> create(@RequestBody SaleService.CreateSaleRequest req, Authentication auth) {
+    public ApiResponse<Sale> create(
+            @RequestBody SaleService.CreateSaleRequest req,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication auth) {
         User actor = userRepository.findByEmail(auth.getName()).orElse(null);
-        return ApiResponse.ok("Invoice created successfully", saleService.createSale(req, actor));
+        return ApiResponse.ok("Invoice created successfully", saleService.createSale(req, actor, idempotencyKey));
     }
 
     @PostMapping("/{id}/return")

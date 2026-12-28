@@ -74,6 +74,9 @@ public class Sale extends BaseEntity {
     @JoinColumn(name = "created_by")
     private User createdBy;
 
+    @Column(name = "idempotency_key", unique = true, length = 128)
+    private String idempotencyKey;
+
     @Builder.Default
     @Column(name = "is_sample", nullable = false)
     private boolean isSample = false;

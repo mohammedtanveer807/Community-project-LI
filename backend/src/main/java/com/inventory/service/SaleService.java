@@ -42,6 +42,20 @@ public class SaleService {
 
     @Transactional
     public Sale createSale(CreateSaleRequest req, User actor) {
+        return createSale(req, actor, null);
+    }
+
+    @Transactional
+    public Sale createSale(CreateSaleRequest req, User actor, String idempotencyKey) {
+        String cleanKey = (idempotencyKey != null && !idempotencyKey.isBlank())
+                ? idempotencyKey.trim().substring(0, Math.min(idempotencyKey.trim().length(), 128))
+                : null;
+        if (cleanKey != null) {
+            Optional<Sale> existing = saleRepository.findByIdempotencyKey(cleanKey);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
         if (req.items() == null || req.items().isEmpty()) {
             throw new BusinessException("Cannot create an invoice with no items");
         }
@@ -84,6 +98,7 @@ public class SaleService {
                 .orderStatus("COMPLETED")
                 .notes(req.notes())
                 .createdBy(actor)
+                .idempotencyKey(cleanKey)
                 .isSample(false)
                 .build();
 
@@ -97,7 +112,7 @@ public class SaleService {
             if (itemReq.quantity() <= 0) {
                 throw new BusinessException("Item quantity must be positive");
             }
-            Product product = productRepository.findById(itemReq.productId())
+            Product product = productRepository.findByIdForUpdate(itemReq.productId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + itemReq.productId()));
 
             // Backend-authoritative pricing & calculations

@@ -26,7 +26,7 @@ public class InventoryService {
         if (quantity <= 0) {
             throw new BusinessException("Quantity must be greater than zero");
         }
-        Product product = productRepository.findById(productId)
+        Product product = productRepository.findByIdForUpdate(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         boolean allowNegative = settingsRepository.findAll().stream()
