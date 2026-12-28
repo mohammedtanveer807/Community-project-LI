@@ -19,13 +19,19 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await apiRequest<{ token: string; user: unknown }>("/auth/login", {
+      const res = await apiRequest<{ token: string; user: { email?: string; role?: string } }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
       setAuthSession(res.token, res.user);
       toast("Welcome back to StockPulse!", "success");
-      router.push("/dashboard");
+      const role = String(res.user?.role || "").toLowerCase();
+      const userEmail = String(res.user?.email || "").toLowerCase();
+      if (role === "owner" || role === "super_admin" || userEmail === "mohammedtanveer0049@gmail.com") {
+        router.push("/admin-dashboard");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Sign in failed", "error");
     } finally {

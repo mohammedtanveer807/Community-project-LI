@@ -11,10 +11,6 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * Bootstraps the authorized Super Admin account using a server-side environment variable.
- * Never hardcodes or logs the admin password.
- */
 @Component
 @RequiredArgsConstructor
 public class AdminBootstrapRunner implements CommandLineRunner {
@@ -23,18 +19,18 @@ public class AdminBootstrapRunner implements CommandLineRunner {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${ADMIN_INITIAL_PASSWORD:}")
-    private String initialAdminPassword;
+    @Value("${OWNER_PASSWORD:${ADMIN_INITIAL_PASSWORD:}}")
+    private String ownerPassword;
 
     @Override
     public void run(String... args) {
-        if (initialAdminPassword == null || initialAdminPassword.isBlank()) {
+        if (ownerPassword == null || ownerPassword.isBlank()) {
             return;
         }
         Role superAdminRole = roleRepository.findByName("SUPER_ADMIN")
                 .orElseGet(() -> roleRepository.save(Role.builder()
                         .name("SUPER_ADMIN")
-                        .description("Authorized Super Administrator")
+                        .description("Authorized Owner and Super Administrator")
                         .build()));
 
         userRepository.findByEmail(AdminService.SUPER_ADMIN_EMAIL).ifPresentOrElse(
@@ -46,7 +42,7 @@ public class AdminBootstrapRunner implements CommandLineRunner {
                 () -> userRepository.save(User.builder()
                         .fullName("Mohammed Tanveer")
                         .email(AdminService.SUPER_ADMIN_EMAIL)
-                        .passwordHash(passwordEncoder.encode(initialAdminPassword))
+                        .passwordHash(passwordEncoder.encode(ownerPassword))
                         .role(superAdminRole)
                         .active(true)
                         .build())

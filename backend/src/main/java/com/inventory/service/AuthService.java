@@ -36,6 +36,9 @@ public class AuthService {
     @Transactional
     public Map<String, Object> register(String fullName, String email, String password, String phone, String roleName) {
         String normalizedEmail = email.trim().toLowerCase();
+        if (normalizedEmail.equalsIgnoreCase(SUPER_ADMIN_EMAIL)) {
+            throw new org.springframework.security.access.AccessDeniedException("Registration with this email is not permitted.");
+        }
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new BusinessException("Unable to create account with the provided details.");
         }
