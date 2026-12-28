@@ -1,10 +1,10 @@
 // Dual-mode API client:
 // - When NEXT_PUBLIC_API_URL is set to a live backend URL, all requests go to that backend.
 // - When running standalone (e.g., public preview without a hosted backend), requests run
-//   against a persistent local workspace store seeded with realistic retail business data.
+//   against a clean, empty per-browser local workspace store (no fake demo data).
 
 const CONFIGURED_API = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
-const STORE_KEY = "stockpulse_workspace_v1";
+const STORE_KEY = "stockpulse_workspace_v3";
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -42,144 +42,45 @@ interface ApiEnvelope<T> {
 }
 
 // ---------- Persistent Standalone Workspace Store ----------
-function seedStore() {
-  const categories = [
-    { id: "cat-1", name: "Groceries & Staples", slug: "groceries-staples", description: "Daily cooking essentials, rice, flour, oils, and pulses", color: "#10B981", icon: "Wheat", active: true },
-    { id: "cat-2", name: "Electronics", slug: "electronics", description: "Consumer accessories, cables, power banks, and lighting", color: "#2563EB", icon: "Cpu", active: true },
-    { id: "cat-3", name: "Beverages", slug: "beverages", description: "Tea, coffee, juices, and bottled refreshments", color: "#F59E0B", icon: "Coffee", active: true },
-    { id: "cat-4", name: "Personal Care", slug: "personal-care", description: "Skincare, hygiene, haircare, and wellness goods", color: "#8B5CF6", icon: "Sparkles", active: true },
-    { id: "cat-5", name: "Household Supplies", slug: "household-supplies", description: "Cleaning liquids, detergents, and home essentials", color: "#06B6D4", icon: "Home", active: true },
-  ];
-
-  const suppliers = [
-    { id: "sup-1", name: "Bharat Agro Wholesale", contactPerson: "Rajesh Gupta", phone: "+91 98201 11223", email: "sales@bharatagro.in", city: "Bengaluru", gstin: "29AABCB1122C1Z5", paymentTerms: "Net 30", outstandingBalance: 18500, active: true },
-    { id: "sup-2", name: "Deccan Tech Distributors", contactPerson: "Suresh Reddy", phone: "+91 98490 22334", email: "orders@deccantech.in", city: "Bengaluru", gstin: "29AABCD2233D1Z8", paymentTerms: "Net 15", outstandingBalance: 32400, active: true },
-    { id: "sup-3", name: "Nilgiri Tea & Beverages", contactPerson: "Meena Iyer", phone: "+91 94430 33445", email: "supply@nilgiribev.in", city: "Coimbatore", gstin: "33AABCN3344E1Z2", paymentTerms: "Net 30", outstandingBalance: 0, active: true },
-    { id: "sup-4", name: "Saffron Care Traders", contactPerson: "Vikram Patel", phone: "+91 98980 44556", email: "dispatch@saffroncare.in", city: "Ahmedabad", gstin: "24AABCS4455F1Z1", paymentTerms: "Net 21", outstandingBalance: 9200, active: true },
-    { id: "sup-5", name: "Kaveri Home Essentials", contactPerson: "Ananya Rao", phone: "+91 99001 55667", email: "trade@kaverihome.in", city: "Bengaluru", gstin: "29AABCK5566G1Z9", paymentTerms: "Net 30", outstandingBalance: 4800, active: true },
-  ];
-
-  const customers = [
-    { id: "cust-1", fullName: "Rohan Kulkarni", phone: "+91 98450 10001", email: "rohan.k@gmail.com", city: "Bengaluru", totalPurchases: 14850, totalOrders: 7, active: true },
-    { id: "cust-2", fullName: "Neha Verma", phone: "+91 98450 10002", email: "neha.verma@gmail.com", city: "Bengaluru", totalPurchases: 22410, totalOrders: 6, active: true },
-    { id: "cust-3", fullName: "Apex Cafe & Bistro", phone: "+91 98450 10003", email: "billing@apexcafe.in", city: "Bengaluru", gstin: "29AAECA9012M1Z4", totalPurchases: 48690, totalOrders: 8, active: true },
-    { id: "cust-4", fullName: "Karthik Menon", phone: "+91 98450 10004", email: "karthik.menon@gmail.com", city: "Bengaluru", totalPurchases: 11240, totalOrders: 5, active: true },
-    { id: "cust-5", fullName: "Divya Krishnan", phone: "+91 98450 10005", email: "divya.k@outlook.com", city: "Bengaluru", totalPurchases: 9860, totalOrders: 4, active: true },
-  ];
-
-  const products = [
-    { id: "p-1", name: "India Gate Basmati Rice 5kg", sku: "GRO-RICE-001", barcode: "8901234500011", category: categories[0], supplier: suppliers[0], purchasePrice: 490, sellingPrice: 620, gstRate: 5, currentStock: 48, minStockLevel: 15, unit: "bag" },
-    { id: "p-2", name: "Aashirvaad Chakki Atta 10kg", sku: "GRO-ATTA-002", barcode: "8901234500028", category: categories[0], supplier: suppliers[0], purchasePrice: 395, sellingPrice: 485, gstRate: 0, currentStock: 62, minStockLevel: 20, unit: "bag" },
-    { id: "p-3", name: "Fortune Sunlite Oil 5L Jar", sku: "GRO-OIL-003", barcode: "8901234500035", category: categories[0], supplier: suppliers[0], purchasePrice: 610, sellingPrice: 745, gstRate: 5, currentStock: 8, minStockLevel: 12, unit: "jar" },
-    { id: "p-4", name: "Tata Toor Dal Premium 1kg", sku: "GRO-DAL-004", barcode: "8901234500042", category: categories[0], supplier: suppliers[0], purchasePrice: 142, sellingPrice: 185, gstRate: 5, currentStock: 95, minStockLevel: 25, unit: "pack" },
-    { id: "p-5", name: "USB-C Fast Charger 65W GaN", sku: "ELC-CHG-005", barcode: "8901234500059", category: categories[1], supplier: suppliers[1], purchasePrice: 980, sellingPrice: 1499, gstRate: 18, currentStock: 24, minStockLevel: 8, unit: "pcs" },
-    { id: "p-6", name: "Wireless Earbuds Pro ANC", sku: "ELC-AUD-006", barcode: "8901234500066", category: categories[1], supplier: suppliers[1], purchasePrice: 1150, sellingPrice: 1899, gstRate: 18, currentStock: 5, minStockLevel: 10, unit: "pcs" },
-    { id: "p-7", name: "20000mAh Power Bank PD", sku: "ELC-PWB-007", barcode: "8901234500073", category: categories[1], supplier: suppliers[1], purchasePrice: 1290, sellingPrice: 1999, gstRate: 18, currentStock: 0, minStockLevel: 6, unit: "pcs" },
-    { id: "p-8", name: "Philips 12W LED Bulb Pack", sku: "ELC-LED-008", barcode: "8901234500080", category: categories[1], supplier: suppliers[1], purchasePrice: 320, sellingPrice: 499, gstRate: 12, currentStock: 54, minStockLevel: 15, unit: "pack" },
-    { id: "p-9", name: "Tata Tea Gold 500g", sku: "BEV-TEA-009", barcode: "8901234500097", category: categories[2], supplier: suppliers[2], purchasePrice: 240, sellingPrice: 310, gstRate: 5, currentStock: 72, minStockLevel: 20, unit: "pack" },
-    { id: "p-10", name: "Nescafe Classic Jar 200g", sku: "BEV-COF-010", barcode: "8901234500103", category: categories[2], supplier: suppliers[2], purchasePrice: 460, sellingPrice: 610, gstRate: 18, currentStock: 31, minStockLevel: 10, unit: "jar" },
-    { id: "p-11", name: "Real Mixed Fruit Juice 1L", sku: "BEV-JUI-011", barcode: "8901234500110", category: categories[2], supplier: suppliers[2], purchasePrice: 88, sellingPrice: 125, gstRate: 12, currentStock: 9, minStockLevel: 18, unit: "pack" },
-    { id: "p-12", name: "Organic Green Tea 25 Bags", sku: "BEV-GRN-012", barcode: "8901234500127", category: categories[2], supplier: suppliers[2], purchasePrice: 145, sellingPrice: 210, gstRate: 5, currentStock: 44, minStockLevel: 12, unit: "box" },
-    { id: "p-13", name: "Dove Moisturizing Soap 4x100g", sku: "PRC-SOP-013", barcode: "8901234500134", category: categories[3], supplier: suppliers[3], purchasePrice: 190, sellingPrice: 265, gstRate: 18, currentStock: 58, minStockLevel: 15, unit: "pack" },
-    { id: "p-14", name: "Nivea Soft Light Cream 200ml", sku: "PRC-CRM-014", barcode: "8901234500141", category: categories[3], supplier: suppliers[3], purchasePrice: 210, sellingPrice: 315, gstRate: 18, currentStock: 4, minStockLevel: 10, unit: "jar" },
-    { id: "p-15", name: "Colgate Total Toothpaste 240g", sku: "PRC-DEN-015", barcode: "8901234500158", category: categories[3], supplier: suppliers[3], purchasePrice: 135, sellingPrice: 195, gstRate: 18, currentStock: 67, minStockLevel: 20, unit: "pack" },
-    { id: "p-16", name: "Himalaya Herbal Shampoo 700ml", sku: "PRC-SHM-016", barcode: "8901234500165", category: categories[3], supplier: suppliers[3], purchasePrice: 310, sellingPrice: 455, gstRate: 18, currentStock: 29, minStockLevel: 10, unit: "bottle" },
-    { id: "p-17", name: "Surf Excel Liquid Matic 2L", sku: "HSH-DET-017", barcode: "8901234500172", category: categories[4], supplier: suppliers[4], purchasePrice: 360, sellingPrice: 495, gstRate: 18, currentStock: 38, minStockLevel: 12, unit: "bottle" },
-    { id: "p-18", name: "Vim Dishwash Gel Lemon 750ml", sku: "HSH-DSH-018", barcode: "8901234500189", category: categories[4], supplier: suppliers[4], purchasePrice: 140, sellingPrice: 199, gstRate: 18, currentStock: 82, minStockLevel: 20, unit: "bottle" },
-    { id: "p-19", name: "Lizol Floor Cleaner Citrus 2L", sku: "HSH-FLR-019", barcode: "8901234500196", category: categories[4], supplier: suppliers[4], purchasePrice: 285, sellingPrice: 399, gstRate: 18, currentStock: 0, minStockLevel: 10, unit: "bottle" },
-    { id: "p-20", name: "Harpic Toilet Cleaner 1L", sku: "HSH-BTH-020", barcode: "8901234500202", category: categories[4], supplier: suppliers[4], purchasePrice: 155, sellingPrice: 215, gstRate: 18, currentStock: 41, minStockLevel: 12, unit: "bottle" },
-  ];
-
-  const now = Date.now();
-  const methods = ["UPI", "CASH", "CARD", "UPI", "BANK_TRANSFER"];
-  const sales = Array.from({ length: 24 }, (_, idx) => {
-    const p = products[idx % 12];
-    const c = customers[idx % customers.length];
-    const qty = (idx % 4) + 1;
-    const subtotal = p.sellingPrice * qty;
-    const gstAmount = Math.round((subtotal * p.gstRate) / 100 * 100) / 100;
-    const costOfGoods = p.purchasePrice * qty;
-    const totalAmount = subtotal + gstAmount;
-    return {
-      id: `sale-${idx + 1}`,
-      invoiceNumber: `INV-2026-${String(idx + 1).padStart(4, "0")}`,
-      customer: c,
-      customerName: c.fullName,
-      saleDate: new Date(now - (23 - idx) * 86400000).toISOString(),
-      subtotal,
-      discountAmount: 0,
-      gstAmount,
-      totalAmount,
-      costOfGoods,
-      profitAmount: subtotal - costOfGoods,
-      paymentMethod: methods[idx % methods.length],
-      paymentStatus: "PAID",
-      orderStatus: "COMPLETED",
-      items: [{ product: p, productName: p.name, sku: p.sku, quantity: qty, unitPrice: p.sellingPrice, costPrice: p.purchasePrice, discountAmount: 0, gstRate: p.gstRate, gstAmount, totalAmount }],
-    };
-  });
-
-  const purchases = [
-    { id: "po-1", purchaseNumber: "PO-2026-001", supplier: suppliers[0], purchaseDate: new Date(now - 14 * 86400000).toISOString(), subtotal: 48500, gstAmount: 2425, discountAmount: 0, totalAmount: 50925, paymentStatus: "PAID", status: "RECEIVED", items: [] },
-    { id: "po-2", purchaseNumber: "PO-2026-002", supplier: suppliers[1], purchaseDate: new Date(now - 8 * 86400000).toISOString(), subtotal: 62000, gstAmount: 11160, discountAmount: 0, totalAmount: 73160, paymentStatus: "PARTIAL", status: "RECEIVED", items: [] },
-    { id: "po-3", purchaseNumber: "PO-2026-003", supplier: suppliers[3], purchaseDate: new Date(now - 3 * 86400000).toISOString(), subtotal: 26800, gstAmount: 4824, discountAmount: 0, totalAmount: 31624, paymentStatus: "PENDING", status: "ORDERED", items: [] },
-  ];
-
-  const transactions = sales.slice(-8).map((s, idx) => ({
-    id: `tx-${idx + 1}`,
-    product: s.items[0].product,
-    transactionType: "SALE",
-    quantityChange: -s.items[0].quantity,
-    previousStock: s.items[0].product.currentStock + s.items[0].quantity,
-    newStock: s.items[0].product.currentStock,
-    reason: `Invoice ${s.invoiceNumber}`,
-    createdAt: s.saleDate,
-  }));
-
-  const notifications = products
-    .filter((p) => p.currentStock <= p.minStockLevel)
-    .map((p) => ({
-      id: `notif-${p.id}`,
-      type: p.currentStock === 0 ? "OUT_OF_STOCK" : "LOW_STOCK",
-      severity: p.currentStock === 0 ? "CRITICAL" : "WARNING",
-      title: `${p.currentStock === 0 ? "Out of Stock" : "Low Stock"}: ${p.name}`,
-      message: p.currentStock === 0
-        ? `Current stock is 0 ${p.unit} (Minimum level: ${p.minStockLevel}). Reorder immediately.`
-        : `Only ${p.currentStock} ${p.unit} remaining (Minimum level: ${p.minStockLevel}). Restock recommended.`,
-      product: p,
-      read: false,
-      resolved: false,
-      createdAt: new Date(now - 3600000).toISOString(),
-    }));
-
-  const settings = {
-    businessName: "StockPulse Retail Mart",
-    tagline: "Smart Inventory, Billing & Business Growth",
-    address: "42 MG Road, Indiranagar, Bengaluru, Karnataka 560038",
-    phone: "+91 80 4567 8910",
-    email: "hello@stockpulse.in",
-    gstin: "29AABCS1429B1Z1",
-    currencySymbol: "₹",
-    currencyCode: "INR",
-    defaultGstRate: 18,
-    invoicePrefix: "INV",
-    allowNegativeStock: false,
-    lowStockNotifications: true,
+function seedStore(): any {
+  // Clean empty workspace for every new user — zero fake sales, products, customers, or demo passwords.
+  return {
+    categories: [],
+    suppliers: [],
+    customers: [],
+    products: [],
+    sales: [],
+    purchases: [],
+    transactions: [],
+    notifications: [],
+    registers: [],
+    heldBills: [],
+    settings: {
+      businessName: "My Store",
+      tagline: "Smart Inventory, Billing & Business Growth",
+      address: "",
+      phone: "",
+      email: "",
+      gstin: "",
+      currencySymbol: "₹",
+      currencyCode: "INR",
+      defaultGstRate: 18,
+      invoicePrefix: "INV",
+      allowNegativeStock: false,
+      lowStockNotifications: true,
+    },
+    users: [],
+    activity: [],
   };
-
-  const users = [
-    { id: "u-admin", fullName: "Aarav Sharma", email: "admin@stockpulse.in", phone: "+91 98765 43210", password: "Admin@123", role: "ADMIN" },
-    { id: "u-staff", fullName: "Priya Nair", email: "staff@stockpulse.in", phone: "+91 98765 43211", password: "Staff@123", role: "STAFF" },
-  ];
-
-  return { categories, suppliers, customers, products, sales, purchases, transactions, notifications, settings, users };
 }
 
-type Store = ReturnType<typeof seedStore>;
+type Store = any;
 
 function loadStore(): Store {
   if (typeof window === "undefined") return seedStore();
   try {
+    localStorage.removeItem("stockpulse_workspace_v1");
+    localStorage.removeItem("stockpulse_workspace_v2");
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
